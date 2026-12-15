@@ -10,6 +10,7 @@ Deterministic: no input, no network, no randomness, no secrets.
 The output is 1-1000 UTF-8 characters, as the gate requires.
 """
 
+import argparse
 import os
 
 # --- The formula, as structured data (edit here; the text is assembled below) ---
@@ -63,17 +64,27 @@ def build_formula() -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Write one reusable AI image formula to entry.txt."
+    )
+    parser.add_argument(
+        "--out",
+        default="/output/entry.txt",
+        help="where to write the formula (default: /output/entry.txt)",
+    )
+    args = parser.parse_args()
+    # The grader reads /output as another user: make sure the file we
+    # create is world-readable whatever the sandbox umask is.
+    os.umask(0o022)
     text = build_formula()
     encoded = text.encode("utf-8")
     assert 1 <= len(encoded) <= 1000, "entry must be 1-1000 bytes, got %d" % len(encoded)
     assert text.strip(), "entry must not be only whitespace"
-    out_dir = "/output"
+    out_dir = os.path.dirname(os.path.abspath(args.out))
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    os.chmod(path, 0o644)
-    print("wrote %s (%d bytes)" % (path, len(encoded)))
+    print("wrote %s (%d bytes)" % (args.out, len(encoded)))
 
 
 if __name__ == "__main__":
